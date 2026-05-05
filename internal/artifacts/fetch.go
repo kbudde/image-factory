@@ -204,6 +204,11 @@ func (m *Manager) InstallerImageName(versionTag string) string {
 	return m.options.InstallerImage
 }
 
+// AllowInitialMachineConfig returns true if initial machine configuration is allowed to be embedded in images.
+func (m *Manager) AllowInitialMachineConfig() bool {
+	return m.options.AllowInitialMachineConfig
+}
+
 // fetchInstallerImage fetches a Talos installer image and exports it to the storage.
 func (m *Manager) fetchInstallerImage(arch Arch, versionTag string, destPath string) error {
 	if err := m.fetchImageByTag(m.InstallerImageName(versionTag), versionTag, arch, imageOCIHandler(destPath+tmpSuffix)); err != nil {

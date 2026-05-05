@@ -43,6 +43,9 @@ type Options struct { //nolint:govet
 
 	// External identification.
 	ExternalURL string
+
+	// AllowInitialMachineConfig enables support for embedding initial machine configuration in images.
+	AllowInitialMachineConfig bool
 }
 
 // ImageVerifyOptions are the options for verifying the image signature.

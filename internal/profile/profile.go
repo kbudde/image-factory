@@ -278,6 +278,7 @@ type ArtifactProducer interface {
 	GetInstallerImage(context.Context, artifacts.Arch, string) (string, error)
 	GetTalosctlImage(context.Context, string) (string, error)
 	InstallerImageName(string) string
+	AllowInitialMachineConfig() bool
 }
 
 func findExtension(availableExtensions []artifacts.ExtensionRef, extensionName string) artifacts.ExtensionRef {
@@ -489,6 +490,14 @@ func EnhanceFromSchematic(
 
 	prof.Version = versionTag
 	prof.Name = ifconstants.TalosName
+
+	if schematic.Customization.InitialMachineConfig != "" {
+		if !artifactProducer.AllowInitialMachineConfig() {
+			return prof, xerrors.NewTaggedf[InvalidErrorTag]("initial machine configuration is not allowed")
+		}
+
+		prof.Customization.EmbeddedMachineConfiguration = schematic.Customization.InitialMachineConfig
+	}
 
 	return prof, nil
 }

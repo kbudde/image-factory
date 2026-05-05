@@ -42,6 +42,8 @@ type Customization struct {
 	Bootloader imageropts.BootloaderKind `yaml:"bootloader,omitempty"`
 	// SecureBoot represents the secure boot options for the image.
 	SecureBoot SecureBootCustomization `yaml:"secureboot,omitempty"`
+	// InitialMachineConfig represents the initial machine configuration to be embedded in the image.
+	InitialMachineConfig string `yaml:"initialMachineConfig,omitempty"`
 }
 
 // MetaValue provides initial META contents for the image.

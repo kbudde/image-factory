@@ -45,6 +45,9 @@ type AssetBuilderOptions struct {
 
 	// MaxConcurrency sets the maximum number of simultaneous asset build operations.
 	MaxConcurrency int `koanf:"maxConcurrency"`
+
+	// AllowInitialMachineConfig enables support for embedding initial machine configuration in images.
+	AllowInitialMachineConfig bool `koanf:"allowInitialMachineConfig"`
 }
 
 // HTTPOptions configures the HTTP frontend of the image factory.

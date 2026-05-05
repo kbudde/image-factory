@@ -396,6 +396,10 @@ func (mockArtifactProducer) InstallerImageName(versionTag string) string {
 	return "siderolabs/installer"
 }
 
+func (mockArtifactProducer) AllowInitialMachineConfig() bool {
+	return true
+}
+
 //nolint:maintidx,gocyclo,gocognit,cyclop
 func TestEnhanceFromSchematic(t *testing.T) {
 	t.Parallel()
@@ -599,6 +603,28 @@ func TestEnhanceFromSchematic(t *testing.T) {
 				},
 
 				expectedProfile: defaultExpectedProfileSecurebootWellKnownKeysIncluded(version, arch, profile.OutKindISO),
+			}
+
+			tests = append(tests, tc)
+		}
+	}
+
+	// Special case: initial machine config
+	for _, version := range versions {
+		for _, arch := range archs {
+			tc := testCase{
+				version:     version,
+				arch:        arch,
+				extraSuffix: "initial_machine_config",
+				outputKind:  profile.OutKindImage,
+				baseProfile: getBaseProfile(profile.OutKindImage, arch, false),
+				schematic: schematic.Schematic{
+					Customization: schematic.Customization{
+						InitialMachineConfig: "foo: bar",
+					},
+				},
+
+				expectedProfile: defaultExpectedProfileInitialMachineConfig(version, arch, profile.OutKindImage),
 			}
 
 			tests = append(tests, tc)
@@ -889,4 +915,47 @@ func TestInstallerProfile(t *testing.T) {
 			require.Equal(t, test.expectedProfile, actualProfile)
 		})
 	}
+}
+
+func defaultExpectedProfileInitialMachineConfig(version, arch string, outKind profile.OutputKind) profile.Profile {
+	prof := defaultExpectedProfile(version, arch, outKind, false)
+
+	prof.Input.SystemExtensions = []profile.ContainerAsset{
+		{
+			TarballPath: "6e0ada6fa7800e7088e4af50cc35bd0fed11dc2b470eee681dd249d4fee35045.tar",
+		},
+	}
+
+	prof.Customization.EmbeddedMachineConfiguration = "foo: bar"
+
+	return prof
+}
+
+func TestEnhanceFromSchematic_InitialMachineConfigDisabled(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	t.Cleanup(cancel)
+
+	secureBootService, err := secureboot.NewService(secureboot.Options{Enabled: false})
+	require.NoError(t, err)
+
+	prof := profile.Default[profile.OutKindImage.String()]
+	schematic := &schematic.Schematic{
+		Customization: schematic.Customization{
+			InitialMachineConfig: "foo: bar",
+		},
+	}
+
+	_, err = imageprofile.EnhanceFromSchematic(ctx, prof, schematic, mockArtifactProducerDisabled{}, secureBootService, "v1.9.0")
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "initial machine configuration is not allowed")
+}
+
+type mockArtifactProducerDisabled struct {
+	mockArtifactProducer
+}
+
+func (mockArtifactProducerDisabled) AllowInitialMachineConfig() bool {
+	return false
 }
